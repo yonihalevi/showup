@@ -1,9 +1,10 @@
 """Integration test: verify the migration ran and all expected tables exist."""
 
+import os
+
 import pytest
 from sqlalchemy import inspect, text
 from sqlalchemy.ext.asyncio import create_async_engine
-import os
 
 DATABASE_URL = os.environ.get(
     "DATABASE_URL",
@@ -29,7 +30,7 @@ EXPECTED_TABLES = {
 RLS_TABLES = EXPECTED_TABLES - {"users", "message_topics"}
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture
 async def engine():
     _engine = create_async_engine(DATABASE_URL, echo=False)
     yield _engine
@@ -39,9 +40,7 @@ async def engine():
 @pytest.mark.asyncio
 async def test_all_tables_exist(engine):
     async with engine.connect() as conn:
-        table_names = await conn.run_sync(
-            lambda sync_conn: inspect(sync_conn).get_table_names()
-        )
+        table_names = await conn.run_sync(lambda sync_conn: inspect(sync_conn).get_table_names())
     assert EXPECTED_TABLES.issubset(set(table_names))
 
 
@@ -115,10 +114,9 @@ async def test_multi_user_isolation(engine):
         )
 
     async with engine.begin() as conn:
-        # Query as user B — should see 0 rows
-        await conn.execute(
-            text("SET LOCAL app.current_user_id = :uid"), {"uid": user_b}
-        )
+        # Drop from superuser to app role so RLS policies are enforced
+        await conn.execute(text("SET LOCAL ROLE showup_app"))
+        await conn.execute(text(f"SET LOCAL app.current_user_id = '{user_b}'"))
         result = await conn.execute(
             text("SELECT id FROM user_profile WHERE user_id = :uid"), {"uid": user_a}
         )

@@ -6,16 +6,33 @@ Create Date: 2026-03-31
 
 """
 
-from typing import Sequence, Union
+from collections.abc import Sequence
 
 import sqlalchemy as sa
-from alembic import op
 from sqlalchemy.dialects import postgresql
 
+from alembic import op
+
 revision: str = "001"
-down_revision: Union[str, None] = None
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | None = None
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
+
+
+def _enable_rls(table: str) -> None:
+    """Enable and force RLS on a table.
+
+    FORCE ensures RLS applies even when the DB connection is the table owner
+    (which is the case in local dev and CI where we connect as 'showup').
+    """
+    op.execute(f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY")
+    op.execute(f"ALTER TABLE {table} FORCE ROW LEVEL SECURITY")
+    op.execute(
+        f"""
+        CREATE POLICY user_isolation ON {table}
+            USING (user_id = current_setting('app.current_user_id')::uuid)
+        """
+    )
 
 
 def upgrade() -> None:
@@ -25,7 +42,7 @@ def upgrade() -> None:
     op.execute("CREATE EXTENSION IF NOT EXISTS vector")
 
     # ------------------------------------------------------------------
-    # users
+    # users  (no RLS — users table is not user-scoped)
     # ------------------------------------------------------------------
     op.create_table(
         "users",
@@ -45,13 +62,7 @@ def upgrade() -> None:
         sa.Column("connector_type", sa.String(50), nullable=False),
         sa.Column("encrypted_credentials", sa.Text(), nullable=False),
     )
-    op.execute("ALTER TABLE connector_credentials ENABLE ROW LEVEL SECURITY")
-    op.execute(
-        """
-        CREATE POLICY user_isolation ON connector_credentials
-            USING (user_id = current_setting('app.current_user_id')::uuid)
-        """
-    )
+    _enable_rls("connector_credentials")
 
     # ------------------------------------------------------------------
     # sync_state
@@ -63,13 +74,7 @@ def upgrade() -> None:
         sa.Column("connector_type", sa.String(50), nullable=False),
         sa.Column("cursor", sa.Text()),
     )
-    op.execute("ALTER TABLE sync_state ENABLE ROW LEVEL SECURITY")
-    op.execute(
-        """
-        CREATE POLICY user_isolation ON sync_state
-            USING (user_id = current_setting('app.current_user_id')::uuid)
-        """
-    )
+    _enable_rls("sync_state")
 
     # ------------------------------------------------------------------
     # messages
@@ -93,13 +98,7 @@ def upgrade() -> None:
             server_default=sa.func.now(),
         ),
     )
-    op.execute("ALTER TABLE messages ENABLE ROW LEVEL SECURITY")
-    op.execute(
-        """
-        CREATE POLICY user_isolation ON messages
-            USING (user_id = current_setting('app.current_user_id')::uuid)
-        """
-    )
+    _enable_rls("messages")
 
     # ------------------------------------------------------------------
     # events
@@ -127,13 +126,7 @@ def upgrade() -> None:
             server_default=sa.func.now(),
         ),
     )
-    op.execute("ALTER TABLE events ENABLE ROW LEVEL SECURITY")
-    op.execute(
-        """
-        CREATE POLICY user_isolation ON events
-            USING (user_id = current_setting('app.current_user_id')::uuid)
-        """
-    )
+    _enable_rls("events")
 
     # ------------------------------------------------------------------
     # contacts
@@ -162,13 +155,7 @@ def upgrade() -> None:
             server_default=sa.func.now(),
         ),
     )
-    op.execute("ALTER TABLE contacts ENABLE ROW LEVEL SECURITY")
-    op.execute(
-        """
-        CREATE POLICY user_isolation ON contacts
-            USING (user_id = current_setting('app.current_user_id')::uuid)
-        """
-    )
+    _enable_rls("contacts")
 
     # ------------------------------------------------------------------
     # topics
@@ -185,16 +172,10 @@ def upgrade() -> None:
             server_default=sa.func.now(),
         ),
     )
-    op.execute("ALTER TABLE topics ENABLE ROW LEVEL SECURITY")
-    op.execute(
-        """
-        CREATE POLICY user_isolation ON topics
-            USING (user_id = current_setting('app.current_user_id')::uuid)
-        """
-    )
+    _enable_rls("topics")
 
     # ------------------------------------------------------------------
-    # message_topics (join table — no RLS, access is via message.user_id)
+    # message_topics (join table — no RLS, access protected via message.user_id)
     # ------------------------------------------------------------------
     op.create_table(
         "message_topics",
@@ -210,16 +191,19 @@ def upgrade() -> None:
     op.create_table(
         "topic_embeddings",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
-        sa.Column("topic_id", postgresql.UUID(as_uuid=True), nullable=False, unique=True, index=True),
+        sa.Column(
+            "topic_id", postgresql.UUID(as_uuid=True), nullable=False, unique=True, index=True
+        ),
         sa.Column("model", sa.String(100), nullable=False),
     )
-    # Add the actual vector column using raw SQL (pgvector type not in SA)
+    # Add the actual vector column using raw SQL (pgvector type not in SA core)
     op.execute("ALTER TABLE topic_embeddings ADD COLUMN embedding vector(1536)")
     op.execute(
         "CREATE INDEX topic_embeddings_ivfflat_idx ON topic_embeddings "
         "USING ivfflat (embedding vector_cosine_ops) WITH (lists = 100)"
     )
     op.execute("ALTER TABLE topic_embeddings ENABLE ROW LEVEL SECURITY")
+    op.execute("ALTER TABLE topic_embeddings FORCE ROW LEVEL SECURITY")
     op.execute(
         """
         CREATE POLICY user_isolation ON topic_embeddings
@@ -238,7 +222,9 @@ def upgrade() -> None:
     op.create_table(
         "topic_state",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
-        sa.Column("topic_id", postgresql.UUID(as_uuid=True), nullable=False, unique=True, index=True),
+        sa.Column(
+            "topic_id", postgresql.UUID(as_uuid=True), nullable=False, unique=True, index=True
+        ),
         sa.Column("user_id", postgresql.UUID(as_uuid=True), nullable=False, index=True),
         sa.Column("summary", sa.Text()),
         sa.Column(
@@ -254,13 +240,7 @@ def upgrade() -> None:
             server_default=sa.func.now(),
         ),
     )
-    op.execute("ALTER TABLE topic_state ENABLE ROW LEVEL SECURITY")
-    op.execute(
-        """
-        CREATE POLICY user_isolation ON topic_state
-            USING (user_id = current_setting('app.current_user_id')::uuid)
-        """
-    )
+    _enable_rls("topic_state")
 
     # ------------------------------------------------------------------
     # user_profile (one row per user)
@@ -268,12 +248,12 @@ def upgrade() -> None:
     op.create_table(
         "user_profile",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
-        sa.Column("user_id", postgresql.UUID(as_uuid=True), nullable=False, unique=True, index=True),
+        sa.Column(
+            "user_id", postgresql.UUID(as_uuid=True), nullable=False, unique=True, index=True
+        ),
         sa.Column("communication_style", sa.String(100)),
         sa.Column("role_description", sa.Text()),
-        sa.Column(
-            "delegation_patterns", postgresql.JSONB(), nullable=False, server_default="{}"
-        ),
+        sa.Column("delegation_patterns", postgresql.JSONB(), nullable=False, server_default="{}"),
         sa.Column(
             "updated_at",
             sa.DateTime(timezone=True),
@@ -281,13 +261,7 @@ def upgrade() -> None:
             server_default=sa.func.now(),
         ),
     )
-    op.execute("ALTER TABLE user_profile ENABLE ROW LEVEL SECURITY")
-    op.execute(
-        """
-        CREATE POLICY user_isolation ON user_profile
-            USING (user_id = current_setting('app.current_user_id')::uuid)
-        """
-    )
+    _enable_rls("user_profile")
 
     # ------------------------------------------------------------------
     # actions
@@ -301,9 +275,7 @@ def upgrade() -> None:
         sa.Column("category", sa.String(50), nullable=False),
         sa.Column("urgency_score", sa.SmallInteger(), nullable=False, server_default="5"),
         sa.Column("status", sa.String(50), nullable=False, server_default="proposed"),
-        sa.Column(
-            "proposed_payload", postgresql.JSONB(), nullable=False, server_default="{}"
-        ),
+        sa.Column("proposed_payload", postgresql.JSONB(), nullable=False, server_default="{}"),
         sa.Column("final_payload", postgresql.JSONB()),
         sa.Column(
             "created_at",
@@ -318,16 +290,10 @@ def upgrade() -> None:
             server_default=sa.func.now(),
         ),
     )
-    op.execute("ALTER TABLE actions ENABLE ROW LEVEL SECURITY")
-    op.execute(
-        """
-        CREATE POLICY user_isolation ON actions
-            USING (user_id = current_setting('app.current_user_id')::uuid)
-        """
-    )
+    _enable_rls("actions")
 
     # ------------------------------------------------------------------
-    # audit_log (insert-only — no UPDATE/DELETE for app role)
+    # audit_log (insert-only — UPDATE/DELETE revoked from all roles)
     # ------------------------------------------------------------------
     op.create_table(
         "audit_log",
@@ -344,15 +310,18 @@ def upgrade() -> None:
             server_default=sa.func.now(),
         ),
     )
-    op.execute("ALTER TABLE audit_log ENABLE ROW LEVEL SECURITY")
-    op.execute(
-        """
-        CREATE POLICY user_isolation ON audit_log
-            USING (user_id = current_setting('app.current_user_id')::uuid)
-        """
-    )
-    # Revoke UPDATE and DELETE so the audit log is insert-only for the app role
+    _enable_rls("audit_log")
     op.execute("REVOKE UPDATE, DELETE ON audit_log FROM PUBLIC")
+
+    # ------------------------------------------------------------------
+    # showup_app role — non-superuser role used by the FastAPI application.
+    # RLS policies are enforced for this role (unlike the superuser owner).
+    # ------------------------------------------------------------------
+    op.execute("CREATE ROLE showup_app NOLOGIN")
+    op.execute("GRANT USAGE ON SCHEMA public TO showup_app")
+    op.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO showup_app")
+    # audit_log is insert-only for the app role
+    op.execute("REVOKE UPDATE, DELETE ON audit_log FROM showup_app")
 
 
 def downgrade() -> None:

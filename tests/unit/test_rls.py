@@ -1,7 +1,8 @@
 """Unit tests for the RLS context manager — no DB required."""
 
+from unittest.mock import AsyncMock, MagicMock
+
 import pytest
-from unittest.mock import AsyncMock, MagicMock, call
 
 from showup.db.rls import rls_context
 
@@ -18,7 +19,19 @@ async def test_rls_context_sets_user_id():
         pass
 
     session.execute.assert_called_once()
-    call_args = session.execute.call_args
-    # The SQL text should contain SET LOCAL
-    assert "SET LOCAL" in str(call_args[0][0])
-    assert call_args[0][1]["user_id"] == user_id
+    sql = str(session.execute.call_args[0][0])
+    assert "SET LOCAL" in sql
+    assert user_id in sql
+
+
+@pytest.mark.asyncio
+async def test_rls_context_rejects_invalid_uuid():
+    """rls_context must raise ValueError for non-UUID strings (injection guard)."""
+    session = MagicMock()
+    session.execute = AsyncMock()
+
+    with pytest.raises(ValueError):
+        async with rls_context(session, "not-a-uuid"):
+            pass
+
+    session.execute.assert_not_called()
