@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  # -----------------------------------------------------------------------
+  # Unit tests — run on every push/PR, no Docker required
+  # -----------------------------------------------------------------------
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --all-extras
+
+      - name: Lint
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+
+      - name: Unit tests
+        run: uv run pytest tests/unit -v
+
+  # -----------------------------------------------------------------------
+  # Integration tests — run on every PR only (requires docker-compose)
+  # -----------------------------------------------------------------------
+  integration:
+    name: Integration tests
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+
+    services:
+      db_test:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: showup
+          POSTGRES_PASSWORD: showup
+          POSTGRES_DB: showup_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U showup -d showup_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --all-extras
+
+      - name: Run migrations
+        env:
+          DATABASE_URL: postgresql+asyncpg://showup:showup@localhost:5432/showup_test
+        run: uv run alembic upgrade head
+
+      - name: Integration tests
+        env:
+          DATABASE_URL: postgresql+asyncpg://showup:showup@localhost:5432/showup_test
+        run: uv run pytest tests/integration -v

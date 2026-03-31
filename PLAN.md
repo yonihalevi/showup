@@ -5,12 +5,12 @@
 
 ---
 
-## Stage 1: Foundation
-- [ ] Project scaffold (folder structure, pyproject.toml, Makefile, docker-compose)
-- [ ] PostgreSQL + pgvector setup
-- [ ] Alembic migrations (all core tables: users, messages, events, contacts, topics, message_topics, topic_embeddings, topic_state, user_profile, actions, audit_log, connector_credentials, sync_state)
-- [ ] Row-Level Security policies (all user-scoped tables)
-- [ ] CI: GitHub Actions — unit tests on every commit, integration tests on every PR
+## Stage 1: Foundation ✓
+- [x] Project scaffold (folder structure, pyproject.toml, Makefile, docker-compose)
+- [x] PostgreSQL + pgvector setup
+- [x] Alembic migrations (all core tables: users, messages, events, contacts, topics, message_topics, topic_embeddings, topic_state, user_profile, actions, audit_log, connector_credentials, sync_state)
+- [x] Row-Level Security policies (all user-scoped tables)
+- [x] CI: GitHub Actions — unit tests on every commit, integration tests on every PR
 
 ## Stage 2: Interfaces + Fake Implementations
 - [ ] BaseConnector interface (fetch_messages, fetch_events, send_message, refresh_credentials)
