@@ -10,12 +10,11 @@
 2. [System Layers Overview](#2-system-layers-overview)
 3. [Ingestion Layer](#3-ingestion-layer)
 4. [Storage Layer](#4-storage-layer)
-5. [Knowledge Layer](#5-knowledge-layer)
-6. [Agent Layer](#6-agent-layer)
-7. [API Layer](#7-api-layer)
-8. [Security Architecture](#8-security-architecture)
-9. [Deployment Strategy](#9-deployment-strategy)
-10. [Future Extensibility](#10-future-extensibility)
+5. [Agent Layer](#5-agent-layer)
+6. [API Layer](#6-api-layer)
+7. [Security Architecture](#7-security-architecture)
+8. [Deployment Strategy](#8-deployment-strategy)
+9. [Future Extensibility](#9-future-extensibility)
 
 ---
 
@@ -29,7 +28,7 @@ The user opens the app when they have 10 minutes. ShowUp presents 3–5 items th
 ### Design Principles
 
 **1. Module boundaries are sacred.**
-Every layer (ingestion, storage, knowledge, agents, API) communicates through explicit interfaces. No layer reaches into another's internals. This is what allows Gmail to be replaced by Slack without rewriting the triage agent.
+Every layer (ingestion, storage, agents, API) communicates through explicit interfaces. No layer reaches into another's internals. This is what allows Gmail to be replaced by Slack without rewriting any agent graph.
 
 **2. The app is dumb. The backend is smart.**
 The client (web, mobile, CLI) is a configuration and decision interface only. All ingestion, inference, and execution happens server-side. This means a mobile app can be added later without rebuilding anything.
@@ -49,54 +48,72 @@ MVP uses the simplest hosting that works. Interfaces are defined so components c
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│                        CLIENT LAYER                              │
-│                                                                   │
+│                        CLIENT LAYER                             │
+│                                                                 │
 │   Chainlit Chat (MVP)    →    Mobile / Desktop (future)         │
-│                                                                   │
+│                                                                 │
 │   Role: display session agenda, receive user approval choices   │
 └─────────────────────────────┬───────────────────────────────────┘
                               │  HTTPS / WebSocket / SSE
 ┌─────────────────────────────▼───────────────────────────────────┐
-│                         API LAYER  (FastAPI)                     │
-│                                                                   │
-│   Endpoints: /auth  /sessions  /contacts  /connectors           │
-│              /actions  /webhooks  /config                        │
-│                                                                   │
+│                         API LAYER  (FastAPI)                    │
+│                                                                 │
+│   Endpoints:                                                    │
+│     GET  /auth/oauth/google      → redirect to Google OAuth     │
+│     GET  /auth/oauth/callback    → exchange code for tokens     │
+│     POST /auth/token/refresh     → rotate access token          │
+│     POST /sessions               → start a new review session   │
+│     GET  /sessions/{id}/stream   → SSE stream of session events │
+│     POST /sessions/{id}/approve  → submit approve/edit/skip     │
+│     GET  /connectors             → list connected sources       │
+│     POST /connectors/{type}      → connect a new source (OAuth) │
+│     DELETE /connectors/{type}    → disconnect a source          │
+│     GET  /contacts               → list known contacts          │
+│     PATCH /contacts/{email}      → override trust/relationship  │
+│     GET  /actions/history        → past executed actions        │
+│     POST /actions/{id}/retry     → re-execute a failed action   │
+│     POST /webhooks/google        → receive Google push events   │
+│     GET  /config                 → user preferences             │
+│     PATCH /config                → update preferences           │
+│                                                                 │
 │   Cross-cutting: JWT validation, RLS injection, rate limiting   │
 └──────────────────┬───────────────────────┬──────────────────────┘
                    │                       │
 ┌──────────────────▼──────────┐  ┌─────────▼────────────────────┐
-│       AGENT LAYER            │  │      INGESTION LAYER          │
-│       (LangGraph)            │  │                               │
-│                              │  │  ConnectorRegistry            │
-│  TriageGraph                 │  │  ├── GmailConnector           │
-│  SessionGraph                │  │  ├── CalendarConnector        │
-│  ContextGraph (background)   │  │  ├── SlackConnector (stub)   │
-│                              │  │  └── JiraConnector (stub)    │
-└──────────────────┬──────────┘  │                               │
-                   │              │  SyncScheduler (APScheduler) │
-                   │              │  WebhookReceiver              │
-                   └──────┬───────┴──────────────────────────────┘
-                          │
-┌─────────────────────────▼───────────────────────────────────────┐
-│                       STORAGE LAYER                              │
-│                                                                   │
-│   PostgreSQL 16 + pgvector                                       │
-│   ├── Row-Level Security (per-user isolation)                    │
-│   └── Tables: users, messages, events, contacts, triage_items,  │
-│               actions, audit_log, connector_credentials,         │
-│               sync_state, message_embeddings                     │
-│                                                                   │
-│   Redis                                                          │
-│   └── Session state, APScheduler job store, rate-limit tokens   │
-└─────────────────────────────────────────────────────────────────┘
+│       AGENT LAYER           │  │      INGESTION LAYER         │
+│       (LangGraph)           │  │                              │
+│                             │  │  ConnectorRegistry           │
+│  StructureGraph             │  │  ├── GmailConnector          │
+│  ContextGraph               │  │  ├── CalendarConnector       │
+│  SessionGraph               │  │  ├── SlackConnector (stub)   │
+│                             │  │  └── JiraConnector (stub)    │
+└──────────────────┬──────────┘  │                              │
+                   │             │  SyncScheduler (APScheduler) │
+                   │             │  WebhookReceiver (post-MVP)  │
+                   │             └──────────────┬───────────────┘
+                   └──────────────┬─────────────┘
+                                  │
+┌─────────────────────────────────▼──────────────────────────────┐
+│                       STORAGE LAYER                            │
+│                                                                │
+│   PostgreSQL 16 + pgvector                                     │
+│   ├── Row-Level Security (per-user isolation)                  │
+│   └── Tables: users, messages, events,                        │
+│               topics, message_topics, topic_embeddings,        │
+│               topic_state, contacts, user_profile,            │
+│               actions, audit_log, connector_credentials,      │
+│               sync_state                                       │
+│                                                                │
+│   Redis (deferred to Stage 15 — abstracted from day one)      │
+└────────────────────────────────────────────────────────────────┘
 ```
 
 **Data flows:**
-- **Ingestion → Storage**: Connectors fetch from external APIs, normalize, write to `messages` and `events`.
-- **Storage → Agents**: TriageGraph reads unactioned messages, scores them, writes `triage_items`. SessionGraph reads triage items, fetches thread context, proposes actions.
-- **Agents → Execution**: After user approval, ExecutionAgent calls connector send methods (Gmail, Calendar) and logs to `audit_log`.
-- **Client ↔ API**: Client streams session updates via SSE, sends approval decisions via REST.
+- **Ingestion → Storage**: Connectors fetch from external APIs, normalise, write `messages` and `events` (preview only).
+- **StructureGraph**: runs after each sync — groups messages into threads, assigns topics, upserts contacts.
+- **ContextGraph**: runs on schedule — updates `topic_state` and `contacts`, identifies action candidates via TriageSubgraph, writes proposed actions.
+- **SessionGraph**: user-initiated — reads proposed actions, drafts responses, streams to client, awaits approval, executes.
+- **Client ↔ API**: client streams session updates via SSE, sends approve/edit/skip decisions via REST.
 
 ---
 
@@ -133,11 +150,23 @@ All connectors produce the same output types regardless of source:
 ```
 NormalizedMessage
 ├── id, user_id, connector_type, external_id
-├── thread_id          ← groups messages into conversations
-├── subject, body_text, body_html
+├── thread_id            ← groups messages into conversations
+├── subject
+├── body_preview         ← first ~500 chars, always stored
+├── body_full            ← NULL until triage marks item as actionable
+├── body_stored_at       ← timestamp when full body was fetched
 ├── from_address, to_addresses, cc_addresses
 ├── received_at, is_read, labels
 └── raw_metadata (JSONB) ← original API response preserved
+
+Body storage strategy:
+- Sync ingests all messages → stores preview + metadata only
+- ContextGraph scores from preview (sufficient for categorization)
+- Items scored needs_reply / needs_summary / needs_delegation
+  → full body fetched and stored before SessionGraph runs
+- Items scored fyi or skipped → full body never fetched
+- Result: full content stored for ~10-20% of messages (actionable only)
+- Privacy benefit: a DB breach exposes previews, not full inboxes
 
 NormalizedEvent
 ├── id, user_id, connector_type, external_id
@@ -185,11 +214,12 @@ connector_credentials       — encrypted OAuth tokens per user+connector
 sync_state                  — last sync cursor per user+connector
 messages                    — normalized inbound messages
 events                      — normalized calendar events
+topics                      — inferred subjects/projects, cross-platform
+message_topics              — many-to-many: messages ↔ topics
+topic_embeddings            — pgvector(1536) per topic, for clustering
 contacts                    — relationship knowledge graph
-triage_items                — agent output: what needs attention
 actions                     — proposed → approved/executed, full audit trail
 audit_log                   — INSERT-ONLY, every state change logged
-message_embeddings          — pgvector(1536) for semantic retrieval
 ```
 
 ### Multi-Tenant Isolation: Row-Level Security
@@ -216,20 +246,53 @@ This is done in a FastAPI dependency (`rls_context()`) that wraps every request.
 
 ### Vector Storage: pgvector
 
-`message_embeddings` stores vector representations of message chunks for semantic similarity search. Used by the SessionGraph to retrieve relevant context when drafting a response (e.g., "find all messages where this contact discussed Project X").
+pgvector stores and searches topic embeddings. The key design decision: **we embed topics, not message bodies.**
 
-```sql
-CREATE TABLE message_embeddings (
-    id          UUID PRIMARY KEY,
-    user_id     UUID NOT NULL,
-    message_id  UUID REFERENCES messages(id) ON DELETE CASCADE,
-    embedding   vector(1536),
-    chunk_text  TEXT
-);
-CREATE INDEX ON message_embeddings USING ivfflat (embedding vector_cosine_ops);
+**Why not message bodies:**
+- Messages in the same thread can contradict each other ("let's meet tomorrow" / "let's reschedule, not urgent") — a body embedding captures one moment, not the subject
+- Messages across platforms (email, Slack, Jira) about the same project share no `thread_id` — body embeddings won't connect them
+
+**What we embed instead — normalised topic labels:**
+- Email: strip Re:/Fwd: prefixes → embed the cleaned subject line
+- Slack/Jira (future): no subject exists → lightweight LLM call infers a topic label → embed that
+
+```
+Email:   "Re: Re: Project X launch — timeline"
+         → normalise → "Project X launch — timeline"
+         → embed → store in topic_embeddings
+
+Slack:   channel #project-x, "pushed the deadline again"
+         → LLM infers → "Project X deadline"
+         → embed → store in topic_embeddings
 ```
 
-**Embedding model**: OpenAI `text-embedding-3-small` in MVP (pluggable via `embedding_service.py`). Can swap to Cohere, Voyage, or local models without schema changes.
+Similarity search then finds all messages *about* the same subject regardless of platform or thread. The triage agent reads the actual messages in each topic cluster to determine urgency and action — the embedding only answers "what is this about?", never "how urgent is this?"
+
+```sql
+CREATE TABLE topics (
+    id          UUID PRIMARY KEY,
+    user_id     UUID NOT NULL,
+    label       TEXT NOT NULL,       -- normalised topic string
+    source_hint TEXT,                -- 'email_subject', 'llm_inferred'
+    created_at  TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE topic_embeddings (
+    id          UUID PRIMARY KEY,
+    user_id     UUID NOT NULL,
+    topic_id    UUID REFERENCES topics(id) ON DELETE CASCADE,
+    embedding   vector(1536)
+);
+CREATE INDEX ON topic_embeddings USING ivfflat (embedding vector_cosine_ops);
+
+CREATE TABLE message_topics (
+    message_id  UUID REFERENCES messages(id) ON DELETE CASCADE,
+    topic_id    UUID REFERENCES topics(id) ON DELETE CASCADE,
+    PRIMARY KEY (message_id, topic_id)
+);
+```
+
+**Embedding model**: OpenAI `text-embedding-3-small` in MVP (pluggable via `embedding_service.py`). Topic strings are short — embedding cost is negligible.
 
 ### Redis
 
@@ -238,56 +301,78 @@ Used for:
 - Session state cache (active LangGraph checkpoints for fast retrieval)
 - Rate-limit token buckets (per user per connector)
 
+**MVP approach — Redis deferred:** Redis is not required for the initial implementation. Each concern is abstracted behind an interface so Redis can be swapped in at Stage 11 without touching business logic:
+
+| Concern | MVP implementation | With Redis |
+|---|---|---|
+| APScheduler job store | In-memory (jobs re-register on restart) | `RedisJobStore` |
+| Rate limiting | In-memory counter per process | Redis expiring counter |
+| Session state cache | Read directly from PostgreSQL checkpoint | Redis fast-access copy |
+
+**In local dev**: Redis runs in docker-compose for parity with the scaled environment, but the app works correctly without it. Upstash is added in production at Stage 11.
+
 ---
 
-## 5. Knowledge Layer
+### Personal Context Schema
 
-The knowledge layer builds and maintains a model of the user's world: who they communicate with, at what trust level, in what context.
+Three tables hold the user's personal context — built and maintained by ContextGraph:
 
-### Contact Profiles
-
-The `contacts` table is the core of the knowledge graph:
-
+**contacts** — who the user communicates with
 ```
 contacts
 ├── email, display_name
-├── trust_level (1–5)    ← 1: unknown/cold, 3: colleague, 5: key stakeholder
-├── relationship         ← 'manager', 'direct_report', 'client', 'friend', ...
+├── priority_level (1–5)      ← importance/seniority; drives urgency scoring
+│                                1: unknown/cold  3: colleague  5: key stakeholder
+├── relationship               ← 'direct_manager', 'direct_report', 'peer',
+│                                  'executive', 'colleague', 'customer', 'vendor',
+│                                  'friend', 'parent', 'sibling', 'spouse'
+├── relationship_context TEXT  ← e.g. "peer but also close friend, casual tone ok"
 ├── organization
 ├── last_interaction, interaction_count
-└── metadata JSONB       ← project associations, shared threads, notes
+└── metadata JSONB
 ```
+Priority drives triage urgency. Tone is NOT stored here — inferred per-conversation from topic history and `relationship_context`.
 
-**How trust is built:**
-- MVP: defaults to 3 for all contacts. User can override.
-- Post-MVP: ContextGraph infers trust from interaction frequency, reply latency, and whether the user initiates conversations.
-
-### Thread Reconstruction
-
-The `thread_service` takes a `thread_id` and reconstructs the conversation: the full chain of messages in order, with contact profiles attached to each sender. This is the context passed to the SessionGraph when drafting a reply.
-
-### Semantic Retrieval
-
-`retrieval_service` wraps pgvector queries. Given a query string (e.g., "what did Alice say about the Q3 deadline?"), it:
-1. Embeds the query using the same model used at index time
-2. Finds the top-K most similar message chunks via cosine distance
-3. Returns those chunks + their source messages for the agent to use as context
-
-### ContextGraph (Background)
-
-Runs nightly. Builds and updates the knowledge graph without blocking user-facing requests:
-
+**topic_state** — where things stand on each active topic, per user
 ```
-load_recent_messages
-  → upsert_contact_profiles    (update last_interaction, interaction_count)
-  → cluster_threads            (group by project/topic using embeddings)
-  → update_trust_scores        (heuristics → LLM-inferred post-MVP)
-  → generate_embeddings        (embed new messages, write to message_embeddings)
+topic_state
+├── id, user_id, topic_id
+├── status                ← 'active', 'pending', 'resolved', 'stale'
+├── summary TEXT          ← rolling single-paragraph narrative, replaced each update
+├── open_items TEXT[]     ← e.g. ["Bob's approval pending", "budget not confirmed"]
+├── last_activity_at
+└── updated_at
+```
+Not a log — a rolling summary that ContextGraph overwrites after each pass.
+
+**user_profile** — the user themselves
+```
+user_profile
+├── user_id
+├── summary TEXT          ← professional domain, expertise
+├── writing_style TEXT    ← tone preferences, sign-off style, formality defaults
+├── delegation_patterns   ← who they delegate to for what type of task
+└── updated_at
+```
+MVP: seeded manually at onboarding. Post-MVP: ContextGraph infers from observed behaviour.
+
+**Thread reconstruction**: threads are long-term storage in PostgreSQL, queried on demand by `thread_id`. For cross-platform context, the agent queries by `topic_id` to retrieve messages across connectors that share the same subject.
+
+**How graphs read and write:**
+```
+StructureGraph  → WRITES: messages → threads, assigns topics, upserts contacts
+                → READS:  existing topics (similarity match before creating new)
+
+ContextGraph    → WRITES: topic_state, contact priority, user_profile
+                → READS:  topics, messages, contacts
+
+SessionGraph    → READS:  topic_state, contacts, user_profile, thread messages
+                → WRITES: actions + audit_log only
 ```
 
 ---
 
-## 6. Agent Layer
+## 5. Agent Layer
 
 ### Framework: LangGraph
 
@@ -306,39 +391,33 @@ LangGraph was chosen over Google ADK and AWS Strands for the following reasons:
 
 ### Three Agent Graphs
 
-#### TriageGraph
-Runs after each ingestion sync. Reads unactioned messages and calendar events, enriches them with contact context, scores and categorizes them, writes `triage_items`.
+#### StructureGraph
+Runs after each ingestion sync. Lightweight and mechanical — no LLM calls for scoring. Its job is to take raw messages and build structure: threads and topic associations.
 
 ```
-fetch_pending_messages
-  → fetch_calendar_context
-  → enrich_contacts               (load trust level, relationship for each sender)
-  → score_and_categorize          (LLM: assign category + urgency score)
-      Categories:
-        needs_reply       — message requires a response from the user
-        needs_summary     — a meeting/thread needs a recap sent to attendees
-        needs_delegation  — a task needs to be forwarded to someone else
-        fyi               — informational, no action needed
-  → deduplicate_and_rank          (remove already-actioned, sort by urgency × trust)
-  → write_triage_items
+fetch_new_messages
+  → reconstruct_threads           (group by thread_id, order chronologically)
+  → assign_topics                 (normalise subject → find matching topic by vector
+                                   similarity → attach, or create new topic if none found)
+  → upsert_contacts               (ensure sender exists in contacts table)
+  → store_body_previews           (write preview; body_full stays NULL until ContextGraph)
 ```
 
-**TriageState:**
+**StructureState:**
 ```python
-class TriageState(TypedDict):
+class StructureState(TypedDict):
     user_id: str
-    raw_messages: list[NormalizedMessage]
-    calendar_events: list[NormalizedEvent]
-    contact_map: dict[str, ContactProfile]
-    scored_items: list[TriageItem]
-    written_count: int
+    new_messages: list[NormalizedMessage]
+    threads_updated: list[str]      # thread_ids touched
+    topics_assigned: list[str]      # topic_ids assigned
+    contacts_upserted: list[str]    # emails seen
 ```
 
 #### SessionGraph
-The core product loop. User-initiated (or triggered by a scheduled notification). Presents items one at a time, drafts actions, waits for approval, executes.
+The core product loop. User-initiated (or triggered by a scheduled notification). Consumes proposed actions prepared by ContextGraph — presents them one at a time, drafts content, waits for approval, executes.
 
 ```
-load_agenda                         (fetch top-N pending triage_items)
+load_agenda                         (fetch top-N proposed actions from actions table)
   → select_next_item
   → fetch_thread_context            (thread reconstruction + semantic retrieval)
   → draft_action                    (LLM: generate proposed response/action)
@@ -356,7 +435,33 @@ load_agenda                         (fetch top-N pending triage_items)
 **Human-in-the-loop**: `await_approval` uses LangGraph's `interrupt()` — the graph pauses, the state is checkpointed, and execution resumes when the API receives the user's decision.
 
 #### ContextGraph
-Background, nightly. Described in Section 5.
+Runs on a schedule (initially nightly, more frequently post-MVP). This is where reasoning happens — it reads the structured knowledge built by StructureGraph and determines what needs attention. The TriageSubgraph runs inside it per topic.
+
+```
+load_active_topics
+  → for each topic:
+      → fetch_recent_messages         (messages since last context run)
+      → fetch_full_bodies             (write body_full for messages on active topics)
+      → update_topic_state            (LLM: refresh summary + open_items)
+      → [TriageSubgraph] ─────────────────────────────────────────────────────┐
+            → score_urgency           (LLM: how urgent is action on this topic?)  │
+            → classify_action         (needs_reply / needs_summary /              │
+                                       needs_delegation / fyi)                    │
+            → write_proposed_action   (persist to actions table if not fyi)    ───┘
+  → update_contact_priorities         (adjust based on interaction patterns)
+```
+
+**Why TriageSubgraph lives inside ContextGraph:**
+Urgency scoring requires knowing the topic's current state — a message on a topic already resolved scores lower than the same message on a topic with open items. By running inside ContextGraph, triage always sees the freshly updated `topic_state` before scoring.
+
+**ContextState:**
+```python
+class ContextState(TypedDict):
+    user_id: str
+    active_topics: list[TopicState]
+    updated_topics: list[str]         # topic_ids refreshed
+    actions_proposed: int             # count written to actions table
+```
 
 ### LLM Configuration
 
@@ -470,174 +575,232 @@ Short-lived access tokens (15 minutes) + long-lived refresh tokens (30 days). Re
 
 ## 9. Deployment Strategy
 
-This is the most important section for discussion. There is no single platform that optimally hosts all components of this system. The right approach is to accept that and choose the best fit per layer — while keeping the local and CI story simple.
-
-### The Components to Deploy
-
-| Component | Characteristics | Hosting Requirements |
-|---|---|---|
-| PostgreSQL + pgvector | Persistent, stateful, RLS | Managed Postgres with pgvector extension |
-| Redis | Ephemeral, fast | Managed Redis |
-| FastAPI (API server) | Long-running HTTP, SSE/WebSocket | Always-on process, Python runtime |
-| APScheduler | Long-running background process | Runs inside FastAPI process |
-| LangGraph agents | CPU/memory intensive, LLM calls, potentially long-running | Python runtime, can be async workers |
-| Chainlit UI (MVP) | Web app, thin client | Static or server-rendered web |
+No single platform optimally hosts all components. The strategy is to choose the best fit per layer, keep environments consistent, and allow each layer to be upgraded independently as the system grows.
 
 ---
 
-### Option A: Supabase + Fly.io (Recommended for MVP)
+### Environment 1: Local Development
 
-The simplest production setup that covers all components cleanly.
+Everything runs on your laptop via `docker-compose`. No cloud accounts needed to develop and test.
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                     SUPABASE                                 │
-│                                                              │
-│   PostgreSQL 16 + pgvector  ✓                               │
-│   Row-Level Security        ✓  (core Supabase feature)      │
-│   Supabase Auth             ✓  (replaces our JWT code)      │
-│   Supabase Vault            ✓  (secrets management)         │
-│   Connection pooling (PgBouncer)  ✓                         │
-└─────────────────────────────────────────────────────────────┘
-
-┌─────────────────────────────────────────────────────────────┐
-│                      FLY.IO                                  │
-│                                                              │
-│   FastAPI application server  ✓                             │
-│   APScheduler (runs inside FastAPI process)  ✓              │
-│   LangGraph agents (run inside FastAPI process for MVP) ✓   │
-│   Chainlit UI (separate Fly app or same)  ✓                 │
-│                                                              │
-│   Always-on VM, 256MB–512MB RAM sufficient for MVP          │
-│   Autoscaling available when needed                         │
-└─────────────────────────────────────────────────────────────┘
-
-┌─────────────────────────────────────────────────────────────┐
-│                    UPSTASH                                   │
-│                                                              │
-│   Redis (serverless, pay-per-request)  ✓                    │
-│   Works from any cloud  ✓                                   │
-└─────────────────────────────────────────────────────────────┘
+docker-compose up
+  ├── postgres:16 (+ pgvector extension)   → localhost:5432
+  ├── fastapi (hot reload)                 → localhost:8000
+  └── chainlit (hot reload)                → localhost:8001
 ```
 
-**Pros:**
-- Supabase Auth eliminates ~300 lines of JWT/session management code
-- Supabase RLS is a first-class feature — documentation and tooling are excellent
-- Fly.io supports long-running Python processes (APScheduler, WebSocket, SSE)
-- Upstash Redis has a free tier and integrates with Supabase natively
-- Everything has a generous free tier for development and testing
+- **No Redis locally** — in-memory APScheduler, in-memory rate limiting (deferred to Stage 12)
+- **Real Google OAuth** — you register a dev OAuth app in Google Cloud Console once, use it locally
+- **LangGraph agents run inside FastAPI process** — same as production MVP, no special setup
+- **LangSmith** — free account, trace all agent runs locally from day one
+- Hot reload on code changes for both FastAPI and Chainlit
 
-**Cons:**
-- Fly.io is a general compute platform — agents run in the same process as the API server. This is fine for MVP but will need extraction at scale.
-- No managed LangGraph hosting; agents are self-managed.
-
-**Monthly cost at MVP scale (10–50 users):** ~$25–50/month total.
+A single `make dev` command starts everything. A `make test` command runs the full test suite against the local postgres instance.
 
 ---
 
-### Option B: Supabase + Modal (Recommended when agents need isolation)
+### Environment 2: CI (GitHub Actions)
 
-When the agent workload grows, extract agents to [Modal](https://modal.com) — a serverless Python platform purpose-built for AI workloads.
+Two test tiers with different triggers:
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│  SUPABASE  (same as Option A — PostgreSQL, Auth, Vault)     │
-└─────────────────────────────────────────────────────────────┘
+On every commit (push to any branch):
+  → unit tests only (~1 min)
+  → mypy type checking
 
-┌─────────────────────────────────────────────────────────────┐
-│                   FLY.IO (API only)                          │
-│   FastAPI — HTTP, SSE/WebSocket, APScheduler trigger jobs   │
-│   No LangGraph agents here                                   │
-└─────────────────────────────────────────────────────────────┘
-
-┌─────────────────────────────────────────────────────────────┐
-│                     MODAL                                    │
-│                                                              │
-│   TriageGraph   ← triggered by APScheduler via HTTP call    │
-│   SessionGraph  ← triggered by user session start           │
-│   ContextGraph  ← triggered nightly                         │
-│                                                              │
-│   Pay per execution (not per hour)                          │
-│   Auto-scales to zero between runs                          │
-│   Full Python environment, GPU available if needed          │
-└─────────────────────────────────────────────────────────────┘
+On every PR to main:
+  → unit tests + full integration tests (~3-5 min)
+  → migration check
+  → mypy type checking
 ```
 
-**Why Modal for agents:**
-- Agents are bursty: they run hard for 30 seconds, then nothing for 15 minutes
-- Paying for always-on VM time for this workload is wasteful
-- Modal's per-execution billing is ideal
-- Modal supports LangGraph natively (it's just Python)
-- Easy to add GPU-backed embedding or local model inference later
+#### Unit Tests (every commit)
 
-**Transition from Option A to B**: Change agent invocations in FastAPI from `await graph.ainvoke(...)` to `await modal_function.remote.aio(...)`. The graph code doesn't change.
+Fast, no infrastructure. Test individual components in isolation:
+- Connector normalizers: Gmail API response → `NormalizedMessage`
+- Topic service: subject normalisation, similarity matching logic
+- Security: token encryption/decryption, JWT encode/decode
+- Action validators: payload validation for each action type
+
+No DB, no LLM, no Docker. Target: under 60 seconds.
+
+#### Integration Tests (every PR)
+
+Full docker-compose stack — real PostgreSQL, real Alembic migrations, real RLS policies. Uses `FakeGmailConnector` and `FakeLLM` to simulate external services deterministically.
+
+```yaml
+# GitHub Actions
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+
+steps:
+  - docker-compose up -d
+  - wait for health checks
+  - alembic upgrade head
+  - pytest tests/integration/
+```
+
+**FakeGmailConnector** returns fixture messages from JSON files instead of calling the Gmail API. Same `BaseConnector` interface — everything downstream is real.
+
+**FakeLLM** is a lookup table — given a prompt type, returns a deterministic fixture response. Tests the graph routing and DB writes, not the LLM's quality.
+
+```
+Fixture file structure (one file per scenario):
+
+  scenario:          "thread_needs_reply"
+  messages:          [ array of NormalizedMessage ]
+  llm_responses:
+    classify_action: { category, urgency, reasoning }
+    draft_action:    { draft }
+    update_topic:    { summary, open_items }
+  expected_db_state:
+    topics_created:  1
+    actions_proposed: 1
+    action_category: "needs_reply"
+```
+
+**Fixture scenarios (6–8 total, one per code path):**
+
+| Scenario | Tests |
+|---|---|
+| `thread_needs_reply` | StructureGraph threads + ContextGraph proposes reply action |
+| `meeting_needs_summary` | Calendar event + ContextGraph proposes summary action |
+| `needs_delegation` | ContextGraph identifies delegation + contact lookup |
+| `fyi_no_action` | Message scored fyi — no action proposed |
+| `topic_deduplication` | Two threads on same subject → one topic, not two |
+| `multi_user_isolation` | User A's messages invisible to User B (RLS enforced) |
+| `session_approve` | SessionGraph presents action → approve → executed + audit log written |
+| `session_skip` | SessionGraph presents action → skip → marked skipped, next item loaded |
+
+**Test structure:**
+```
+tests/
+  fixtures/
+    thread_needs_reply.json
+    meeting_needs_summary.json
+    needs_delegation.json
+    fyi_no_action.json
+    topic_deduplication.json
+    multi_user_isolation.json
+    session_approve.json
+    session_skip.json
+  unit/
+    test_normalizer.py
+    test_topic_service.py
+    test_security.py
+  integration/
+    test_structure.py
+    test_context.py
+    test_session.py
+    test_isolation.py
+```
 
 ---
 
-### Option C: AWS AgentCore / Vertex AI Agent Engine (Future / Enterprise)
+### Environment 3: Staging
 
-These are managed agent runtimes worth tracking but not recommended for MVP.
+A real hosted environment used for integration testing with actual Google accounts before promoting to production.
 
-**AWS AgentCore (Bedrock)**
-- Managed hosting for LangGraph and other agent frameworks
-- Integrates with AWS IAM, CloudWatch, Secrets Manager
-- Best fit if: your org is already on AWS and you want enterprise SLAs
-- Cost: higher than Modal for bursty workloads; better for sustained high throughput
+```
+Supabase (free tier project)    ← separate from production DB
+  PostgreSQL + pgvector + RLS
 
-**Vertex AI Agent Engine (Google)**
-- Google's managed agent platform
-- Best fit if: using Google ADK (we're not) or deeply invested in Google Cloud
-- Excellent for agents that call Google Workspace APIs (natural fit for Gmail/Calendar agents)
-- LangGraph can deploy here but Google ADK has better native support
+Fly.io (shared-cpu-1x, 256MB)  ← same Docker image as production
+  FastAPI + agents + Chainlit
 
-**Recommendation**: Revisit AgentCore or Vertex AI when the app reaches production scale with real users. For now, Modal is more cost-effective and operationally simpler.
+Google OAuth app (separate)     ← staging redirect URIs
+```
+
+- Auto-deploys on merge to main via GitHub Actions
+- Real Gmail/Calendar sync tested here with a dedicated test Google account
+- Identical config to production — only env vars differ (DB URL, OAuth secrets)
 
 ---
 
-### Option D: LangGraph Cloud
+### Environment 4: Production — MVP (Supabase + Fly.io)
 
-LangChain offers [LangGraph Cloud](https://langchain.com/langgraph) — hosted deployment of LangGraph graphs with built-in checkpointing, observability via LangSmith, and horizontal scaling.
+The simplest production setup that covers all components with minimal operational overhead.
 
-- Still relatively new; pricing not yet finalized
-- Would replace Modal as the agent runtime
-- LangSmith observability is free for development; included in Cloud plans
-- Worth evaluating when it reaches GA pricing stability
+```
+┌──────────────────────────────────────────────────┐
+│                   SUPABASE                        │
+│  PostgreSQL 16 + pgvector                        │
+│  Row-Level Security  (core Supabase feature)     │
+│  Supabase Auth       (OAuth + JWT managed)       │
+│  Supabase Vault      (secrets storage)           │
+│  PgBouncer           (connection pooling)        │
+└──────────────────────────────────────────────────┘
+
+┌──────────────────────────────────────────────────┐
+│                    FLY.IO                         │
+│  FastAPI app server                              │
+│  APScheduler (in-process, in-memory job store)  │
+│  LangGraph agents (in-process)                  │
+│  Chainlit UI                                     │
+│  Always-on VM — shared-cpu-2x, 512MB            │
+└──────────────────────────────────────────────────┘
+```
+
+- **Cost at MVP scale (1–50 users):** ~$25–50/month total
+- **Supabase Auth** replaces custom JWT code — Google OAuth flow handled by Supabase
+- **No Redis** — APScheduler jobs re-register on restart (acceptable at this scale)
+- Deploy: `fly deploy` from CI on merge to main, same Docker image as staging
 
 ---
 
-### Deployment Environments
+### Environment 5: Production — Scale (+ Modal for agents)
+
+When agent workload grows and starts competing with API latency, extract agents to Modal — a serverless Python platform built for AI workloads.
 
 ```
-┌─────────────────┬──────────────────────────────────────────────────┐
-│  Environment    │  Stack                                            │
-├─────────────────┼──────────────────────────────────────────────────┤
-│  Local Dev      │  docker-compose                                   │
-│                 │  Services: postgres (+ pgvector), redis,         │
-│                 │            fastapi, chainlit                      │
-│                 │  Ports: 5432, 6379, 8000, 8001                   │
-│                 │  Hot reload for FastAPI and Chainlit              │
-├─────────────────┼──────────────────────────────────────────────────┤
-│  CI (GitHub     │  GitHub Actions                                   │
-│  Actions)       │  services: postgres:16, redis:7 (docker)        │
-│                 │  Run: pytest, alembic upgrade check, mypy        │
-│                 │  Trigger: PR to main, push to main               │
-├─────────────────┼──────────────────────────────────────────────────┤
-│  Staging        │  Same as production, separate Supabase project   │
-│                 │  Fly.io preview apps (auto-deploy per PR)        │
-│                 │  Real Google OAuth with test accounts            │
-├─────────────────┼──────────────────────────────────────────────────┤
-│  Production     │  Option A (MVP): Supabase + Fly.io + Upstash     │
-│  (MVP)          │  Option B (Scale): + Modal for agents            │
-└─────────────────┴──────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────┐
+│  SUPABASE  (unchanged from MVP)                  │
+└──────────────────────────────────────────────────┘
+
+┌──────────────────────────────────────────────────┐
+│  FLY.IO  (API only)                              │
+│  FastAPI — HTTP, SSE, APScheduler (triggers)     │
+│  No agents here                                  │
+└──────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────┐
+│                   MODAL                         │
+│  StructureGraph  ← triggered after each sync    │
+│  ContextGraph    ← triggered nightly            │
+│  SessionGraph    ← triggered by session start   │
+│  Pay per execution, scales to zero between runs │
+└─────────────────────────────────────────────────┘
+
+┌──────────────────────────────────────────────────┐
+│                  UPSTASH REDIS                   │
+│  APScheduler job store (survives restarts)       │
+│  Rate-limit counters                             │
+└──────────────────────────────────────────────────┘
 ```
 
-### Recommended Path
+**Why agents are bursty:** StructureGraph runs for ~10 seconds after each sync, then nothing for 15 minutes. ContextGraph runs for minutes once a night. Paying for always-on compute for this pattern is wasteful. Modal bills per execution-second.
 
-1. **Start local** — docker-compose, everything runs on your machine
-2. **CI from day 1** — GitHub Actions tests on every PR, prevents regressions
-3. **Deploy staging early** — Supabase + Fly.io free tier, real OAuth tested against staging
-4. **Production = staging config** — promote the same container image, different env vars
-5. **Extract agents to Modal** — when agent runtime starts competing with API latency
+**Transition cost:** change agent invocations in FastAPI from `await graph.ainvoke(...)` to `await modal_fn.remote.aio(...)`. Graph code does not change.
+
+---
+
+### Long-Term Options (Watch, Don't Act Yet)
+
+**LangGraph Cloud** — managed hosting for LangGraph graphs with built-in checkpointing and LangSmith observability. Would replace Modal. Evaluate when pricing stabilises.
+
+**AWS AgentCore / Vertex AI Agent Engine** — managed agent runtimes for enterprise scale and SLAs. Relevant only if the business moves onto AWS or Google Cloud infrastructure broadly.
+
+---
+
+### Deployment Path Summary
+
+```
+Stage 1–9    Local docker-compose + CI + Staging + Supabase/Fly.io production
+Stage 12     Add Upstash Redis + extract agents to Modal
+Future       Evaluate LangGraph Cloud or managed agent runtimes
+```
 
 ---
 
@@ -660,9 +823,9 @@ LangChain offers [LangGraph Cloud](https://langchain.com/langgraph) — hosted d
 
 ### Adding a New Agent Capability (e.g., summarize a meeting)
 
-1. Add a new node to `SessionGraph` (or create a subgraph)
-2. Add a new `triage_category` value ('needs_meeting_summary')
-3. Add the corresponding `TriageGraph` scoring logic
+1. Add a new action category value ('needs_meeting_summary') to ContextGraph's TriageSubgraph
+2. Add the corresponding scoring logic in ContextGraph
+3. Add a new node or branch to SessionGraph to handle the new draft type
 4. Done. Existing flows are unaffected.
 
 ### Scaling the Agent Layer
