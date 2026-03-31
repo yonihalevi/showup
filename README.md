@@ -1,5 +1,7 @@
 # ShowUp
 
+[![CI](https://github.com/yonihalevi/showup/actions/workflows/ci.yml/badge.svg)](https://github.com/yonihalevi/showup/actions/workflows/ci.yml)
+
 **Stay on top of everything. Show up as one.**
 
 ShowUp is a personal assistant for busy professionals who are drowning in messages, meetings, and follow-ups across too many platforms. Instead of adding more notifications to the noise, ShowUp works in the background — collecting everything, figuring out what actually needs your attention, and preparing responses for you to review and send in a single focused session.
