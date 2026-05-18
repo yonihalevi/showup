@@ -1,0 +1,50 @@
+{
+  "scenario": "needs_summary",
+  "description": "Product roadmap meeting happened; thread has follow-up messages but no summary was sent to absent stakeholders.",
+  "input_messages": [
+    {
+      "external_id": "msg_002a",
+      "thread_id": "thread_002",
+      "sender_email": "pm@company.com",
+      "subject": "Product roadmap Q2 — meeting notes",
+      "body_preview": "Great discussion today. Attaching the raw notes. Alice to own search, Bob to own payments.",
+      "received_at": "2026-03-01T15:00:00Z"
+    },
+    {
+      "external_id": "msg_002b",
+      "thread_id": "thread_002",
+      "sender_email": "alice@company.com",
+      "subject": "Re: Product roadmap Q2 — meeting notes",
+      "body_preview": "Thanks! Happy to own search. Will send a breakdown by Friday.",
+      "received_at": "2026-03-01T15:30:00Z"
+    },
+    {
+      "external_id": "msg_002c",
+      "thread_id": "thread_002",
+      "sender_email": "bob@company.com",
+      "subject": "Re: Product roadmap Q2 — meeting notes",
+      "body_preview": "Payments works for me too. One question: are we targeting iOS first or cross-platform?",
+      "received_at": "2026-03-01T15:45:00Z"
+    }
+  ],
+  "input_events": [
+    {
+      "external_id": "evt_002",
+      "title": "Product Roadmap Q2 Planning",
+      "description": "Quarterly roadmap sync — all leads required.",
+      "start_time": "2026-03-01T14:00:00Z",
+      "end_time": "2026-03-01T15:00:00Z",
+      "attendees": ["pm@company.com", "alice@company.com", "bob@company.com", "me@company.com"]
+    }
+  ],
+  "expected_llm_decisions": {
+    "topic_label": "Product Roadmap Q2",
+    "action_category": "needs_summary",
+    "urgency_score": 6
+  },
+  "expected_db_state": {
+    "topics_created": ["Product Roadmap Q2"],
+    "actions_proposed": 1,
+    "action_status": "proposed"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "scenario": "needs_reply",
+  "description": "Boss emails asking for Q3 budget numbers by EOD — a direct ask that requires a reply.",
+  "input_messages": [
+    {
+      "external_id": "msg_001",
+      "thread_id": "thread_001",
+      "sender_email": "boss@company.com",
+      "subject": "Q3 budget review",
+      "body_preview": "Can you send me the updated numbers by EOD? We present to the board tomorrow morning.",
+      "received_at": "2026-03-01T09:00:00Z"
+    }
+  ],
+  "input_events": [],
+  "expected_llm_decisions": {
+    "topic_label": "Q3 Budget Review",
+    "action_category": "needs_reply",
+    "urgency_score": 8
+  },
+  "expected_db_state": {
+    "topics_created": ["Q3 Budget Review"],
+    "actions_proposed": 1,
+    "action_status": "proposed"
+  }
+}

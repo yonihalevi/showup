@@ -1,0 +1,27 @@
+{
+  "scenario": "session_approve",
+  "description": "User reviews a proposed reply to the boss's budget request and approves it. Status transitions proposed → approved.",
+  "input_messages": [],
+  "input_events": [],
+  "proposed_actions": [
+    {
+      "category": "needs_reply",
+      "urgency_score": 8,
+      "proposed_payload": {
+        "subject": "Re: Q3 budget review",
+        "body": "Hi, I have the updated numbers ready. I'll send the full spreadsheet over within the hour. Talk soon.",
+        "recipient": "boss@company.com"
+      }
+    }
+  ],
+  "expected_llm_decisions": {
+    "topic_label": "Q3 Budget Review",
+    "action_category": "needs_reply",
+    "urgency_score": 8
+  },
+  "user_decision": "approve",
+  "expected_db_state": {
+    "action_status": "approved",
+    "audit_event": "action_approved"
+  }
+}

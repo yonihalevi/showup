@@ -1,4 +1,4 @@
-.PHONY: help dev env install lint test test-unit test-integration migrate db-up db-down
+.PHONY: help dev env install lint test test-unit test-integration migrate db-up db-down clean
 
 help:
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-20s\033[0m %s\n", $$1, $$2}'
@@ -36,9 +36,19 @@ format: ## Auto-fix formatting
 	uv run ruff format .
 
 test-unit: ## Run unit tests (no DB)
-	uv run pytest tests/unit -v
+	uv run pytest tests/unit -v -s
 
 test-integration: env-test migrate-test ## Run integration tests (requires docker)
 	DATABASE_URL=postgresql+asyncpg://showup:showup@localhost:5433/showup_test uv run pytest tests/integration -v
 
 test: test-unit test-integration ## Run all tests
+
+clean: ## Remove build artifacts, caches, venv, and docker volumes
+	docker compose down -v --remove-orphans
+	rm -rf .venv
+	rm -rf dist build
+	find . -type d -name "__pycache__" -not -path "./.venv/*" -exec rm -rf {} +
+	find . -type d -name "*.egg-info" -not -path "./.venv/*" -exec rm -rf {} +
+	find . -type d -name ".pytest_cache" -not -path "./.venv/*" -exec rm -rf {} +
+	find . -type d -name ".ruff_cache" -not -path "./.venv/*" -exec rm -rf {} +
+	find . -type f -name "*.pyc" -not -path "./.venv/*" -delete

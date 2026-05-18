@@ -1,0 +1,35 @@
+{
+  "scenario": "multi_user_isolation",
+  "description": "Two users each receive a distinct message. After ingestion, each user must only see their own records — no cross-contamination via RLS.",
+  "input_messages": [
+    {
+      "external_id": "msg_006a",
+      "thread_id": "thread_006a",
+      "sender_email": "partner@acme.com",
+      "subject": "Contract renewal — urgent",
+      "body_preview": "Our contract expires March 15th. Can we set up a call this week to review terms?",
+      "received_at": "2026-03-02T09:00:00Z",
+      "user": "user_a"
+    },
+    {
+      "external_id": "msg_006b",
+      "thread_id": "thread_006b",
+      "sender_email": "recruiter@corp.com",
+      "subject": "Engineering director role — are you open?",
+      "body_preview": "Hi, I came across your profile and wanted to reach out about a director role at a Series B company.",
+      "received_at": "2026-03-02T09:30:00Z",
+      "user": "user_b"
+    }
+  ],
+  "input_events": [],
+  "expected_llm_decisions": {
+    "topic_label": "Contract Renewal",
+    "action_category": "needs_reply",
+    "urgency_score": 9
+  },
+  "expected_db_state": {
+    "user_a_sees": ["msg_006a"],
+    "user_b_sees": ["msg_006b"],
+    "cross_contamination": false
+  }
+}

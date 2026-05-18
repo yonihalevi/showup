@@ -1,0 +1,25 @@
+{
+  "scenario": "fyi",
+  "description": "Company all-hands recap newsletter — informational only, no action required from the user.",
+  "input_messages": [
+    {
+      "external_id": "msg_004",
+      "thread_id": "thread_004",
+      "sender_email": "comms@company.com",
+      "subject": "All-hands recap: March edition",
+      "body_preview": "Thanks everyone for joining this month's all-hands. Recording and slides are attached. Next all-hands: April 3rd.",
+      "received_at": "2026-03-01T18:00:00Z"
+    }
+  ],
+  "input_events": [],
+  "expected_llm_decisions": {
+    "topic_label": "Company Updates",
+    "action_category": "fyi",
+    "urgency_score": 2
+  },
+  "expected_db_state": {
+    "topics_created": ["Company Updates"],
+    "actions_proposed": 1,
+    "action_status": "proposed"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "scenario": "needs_delegation",
+  "description": "CTO asks for a mobile app launch update — this belongs with the PM, not the user.",
+  "input_messages": [
+    {
+      "external_id": "msg_003",
+      "thread_id": "thread_003",
+      "sender_email": "cto@company.com",
+      "subject": "Mobile app launch — where are we?",
+      "body_preview": "Hey, board wants a status update on the mobile launch by Thursday. Can you pull together a one-pager?",
+      "received_at": "2026-03-02T08:15:00Z"
+    }
+  ],
+  "input_events": [],
+  "expected_llm_decisions": {
+    "topic_label": "Mobile App Launch",
+    "action_category": "needs_delegation",
+    "urgency_score": 7
+  },
+  "expected_db_state": {
+    "topics_created": ["Mobile App Launch"],
+    "actions_proposed": 1,
+    "action_status": "proposed"
+  }
+}

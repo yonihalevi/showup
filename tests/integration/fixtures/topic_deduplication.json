@@ -1,0 +1,34 @@
+{
+  "scenario": "topic_deduplication",
+  "description": "Two messages in the same thread about Q3 budgets — StructureGraph should map both to one topic, not create two.",
+  "input_messages": [
+    {
+      "external_id": "msg_005a",
+      "thread_id": "thread_005",
+      "sender_email": "boss@company.com",
+      "subject": "Q3 budget review",
+      "body_preview": "Can you send me the updated numbers by EOD?",
+      "received_at": "2026-03-01T09:00:00Z"
+    },
+    {
+      "external_id": "msg_005b",
+      "thread_id": "thread_005",
+      "sender_email": "finance@company.com",
+      "subject": "Re: Q3 budget review",
+      "body_preview": "I've cc'd you on the latest spreadsheet. Numbers are up 12% vs forecast.",
+      "received_at": "2026-03-01T10:30:00Z"
+    }
+  ],
+  "input_events": [],
+  "expected_llm_decisions": {
+    "topic_label": "Q3 Budget Review",
+    "action_category": "needs_reply",
+    "urgency_score": 7
+  },
+  "expected_db_state": {
+    "topics_created": ["Q3 Budget Review"],
+    "messages_in_topic": 2,
+    "actions_proposed": 1,
+    "action_status": "proposed"
+  }
+}

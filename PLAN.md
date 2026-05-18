@@ -12,25 +12,27 @@
 - [x] Row-Level Security policies (all user-scoped tables)
 - [x] CI: GitHub Actions — unit tests on every commit, integration tests on every PR
 
-## Stage 2: Interfaces + Fake Implementations
-- [ ] BaseConnector interface (fetch_messages, fetch_events, send_message, refresh_credentials)
-- [ ] BaseAction interface (execute, validate)
-- [ ] FakeGmailConnector (returns fixture messages, implements BaseConnector)
-- [ ] FakeCalendarConnector (returns fixture events)
-- [ ] FakeStructureLLM (hardcoded topic + thread assignment decisions, keyed by fixture scenario)
-- [ ] Test fixture files (6–8 scenario JSON files covering all graph code paths):
-  - needs_reply, needs_summary, needs_delegation, fyi
-  - topic_deduplication, multi_user_isolation
-  - session_approve, session_skip
-- [ ] Each fixture includes: input messages, expected LLM decisions, expected DB state
+## Stage 2: Interfaces + Fake Implementations ✓
+- [x] `BaseConnector` interface — single `fetch(since) → list[RawItem]`, `send`, `refresh_credentials`, `connector_type` (abstract property)
+- [x] `RawItem` tagged wrapper — `source` + `kind` + `payload`; graph dispatches by `kind`, not connector type
+- [x] `RawMessage` and `RawEvent` payload dataclasses
+- [x] `BaseAction` interface — `execute`, `validate`; `ActionResult` dataclass
+- [x] `FakeGmailConnector` — returns `RawItem(kind="message")` from fixture JSON; records sent payloads
+- [x] `FakeCalendarConnector` — returns `RawItem(kind="event")` from fixture JSON
+- [x] `FakeStructureLLM` — fixture lookup keyed by scenario name
+- [x] `FakeContextLLM` stub — raises `NotImplementedError("Stage 6")`
+- [x] `FakeSessionLLM` stub — raises `NotImplementedError("Stage 7")`
+- [x] 8 fixture JSON files (needs_reply, needs_summary, needs_delegation, fyi, topic_deduplication, multi_user_isolation, session_approve, session_skip)
+- [x] Unit tests: interface contracts, parametrized connector behaviour, fixture schema validation, LLM stubs
 
-## Stage 3: Ingestion Pipeline (fake data)
-- [ ] Normalizer: raw connector output → NormalizedMessage / NormalizedEvent
-- [ ] Sync runner: calls FakeGmailConnector, writes to messages + events tables
-- [ ] APScheduler sync jobs (in-memory job store, 15-min polling per user)
-- [ ] Connector registry
-- [ ] Unit tests: normalizer correctness, no duplicates on re-sync
-- [ ] Integration tests: fixture messages land correctly in DB, multi-user isolation enforced
+## Stage 3: Ingestion Pipeline (fake data) ✓
+- [x] Migration 002: unique constraints on `messages`, `events`, `sync_state` (required for idempotent upserts)
+- [x] Normalizer: `RawItem → NormalizedMessage | NormalizedEvent`; `connector_type` from `item.source`
+- [x] Sync runner: fetch → normalise → upsert (`ON CONFLICT DO NOTHING RETURNING id`); cursor management
+- [x] APScheduler sync jobs (in-memory job store, 15-min polling per user via `register_sync_jobs`)
+- [x] Connector registry (`connector_type → connector class`)
+- [x] Unit tests: normalizer field mapping + purity
+- [x] Integration tests: fixture data lands in DB, idempotency, cursor written, RLS multi-user isolation
 
 ## Stage 4: StructureGraph — fake then real LLM
 - [ ] StructureGraph (LangGraph) — runs after each sync

@@ -1,0 +1,25 @@
+{
+  "scenario": "session_skip",
+  "description": "User sees the all-hands FYI in their session queue and skips it — no reply needed. Status transitions proposed → skipped.",
+  "input_messages": [],
+  "input_events": [],
+  "proposed_actions": [
+    {
+      "category": "fyi",
+      "urgency_score": 2,
+      "proposed_payload": {
+        "note": "All-hands recap newsletter — no reply required."
+      }
+    }
+  ],
+  "expected_llm_decisions": {
+    "topic_label": "Company Updates",
+    "action_category": "fyi",
+    "urgency_score": 2
+  },
+  "user_decision": "skip",
+  "expected_db_state": {
+    "action_status": "skipped",
+    "audit_event": "action_skipped"
+  }
+}
