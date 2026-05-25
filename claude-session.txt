@@ -1,9 +1,1 @@
-claude --resume "showup-langgraph-mvp"
-
-
- lets discuss the knowldge layer.
-i am not sure the trust level should refer to the person or to the converstation. people you work with can also be
-friends. official communication should stay formal but side conversation can be more friedly. what do you think?
-relashionship- generaly i am or with the categories. I think peer is missing. perhaps we will need a relationship context
-for teh conversation to address what I wrote on people.
-threads and conversations are in mem objects (ram, redis)? or long term storage?
+ccp --resume "showup-langgraph-mvp"

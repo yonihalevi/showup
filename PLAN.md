@@ -35,14 +35,14 @@
 - [x] Integration tests: fixture data lands in DB, idempotency, cursor written, RLS multi-user isolation
 
 ## Stage 4: StructureGraph — fake then real LLM
-- [ ] StructureGraph (LangGraph) — runs after each sync
+- [x] StructureGraph (LangGraph) — runs after each sync
   - reconstruct_threads
   - assign_topics (via topic service + FakeStructureLLM)
   - upsert_contacts
   - store_body_previews
-- [ ] Topic service (normalise subject, vector similarity lookup, create if new)
-- [ ] Embedding service (generate topic embeddings, store in topic_embeddings)
-- [ ] Integration test with FakeStructureLLM: fixture inbox → correct threads + topics in DB
+- [x] Topic service (normalise subject, exact-match deduplication; similarity search deferred to Stage 9)
+- [x] Embedding service (random vector(1536) stub — real embeddings in Stage 9)
+- [x] Integration test with FakeStructureLLM: fixture inbox → correct threads + topics in DB (7 tests)
 - [ ] Swap FakeStructureLLM → real LLM (Claude)
 - [ ] Verify real LLM output against fixture expected structure results
 - [ ] StructureGraph stable with real LLM before proceeding
