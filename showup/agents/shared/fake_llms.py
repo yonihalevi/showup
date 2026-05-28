@@ -45,7 +45,7 @@ class FakeStructureLLM:
             urgency_score=raw["urgency_score"],
         )
 
-    def decide(self, messages: list) -> StructureDecision:
+    async def decide(self, messages: list) -> StructureDecision:
         """Return the fixture decision regardless of message content."""
         return self._decision
 

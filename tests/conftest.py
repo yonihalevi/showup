@@ -1,10 +1,13 @@
 import os
 
 import pytest
+from dotenv import load_dotenv
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
+load_dotenv()
+
 TEST_DATABASE_URL = os.environ.get(
-    "DATABASE_URL",
+    "TEST_DATABASE_URL",
     "postgresql+asyncpg://showup:showup@localhost:5433/showup_test",
 )
 

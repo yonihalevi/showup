@@ -5,10 +5,11 @@ Usage:
     graph = build_structure_graph(session, llm)
     result_state = await graph.ainvoke(initial_state)
 
-Swap the LLM by setting STRUCTURE_LLM=real (Stage 9+); default is "fake".
+Select the LLM backend via STRUCTURE_LLM env var (fake | gemini | ollama).
 """
 
 import os
+from typing import Any
 
 from langgraph.graph import END, START, StateGraph
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -23,18 +24,30 @@ from showup.agents.structure.nodes import (
 )
 
 
-def get_structure_llm(scenario: str) -> FakeStructureLLM:
+def get_structure_llm(scenario: str) -> Any:
     """Return the LLM used by StructureGraph.
 
-    STRUCTURE_LLM=fake  (default) → FakeStructureLLM, fixture lookup, no API calls
-    STRUCTURE_LLM=real            → real Claude via Anthropic API (Stage 9+)
+    STRUCTURE_LLM=fake   (default) → FakeStructureLLM — fixture lookup, no API calls
+    STRUCTURE_LLM=gemini           → GeminiStructureLLM — requires GEMINI_API_KEY
+    STRUCTURE_LLM=ollama           → OllamaStructureLLM — local or cloud via OLLAMA_HOST
     """
-    if os.environ.get("STRUCTURE_LLM", "fake") == "real":
-        raise NotImplementedError("Real Claude LLM for StructureGraph is introduced in Stage 9")
-    return FakeStructureLLM(scenario)
+    backend = os.environ.get("STRUCTURE_LLM", "fake")
+    if backend == "fake":
+        return FakeStructureLLM(scenario)
+    if backend == "gemini":
+        from showup.agents.shared.real_llms import GeminiStructureLLM
+
+        return GeminiStructureLLM()
+    if backend == "ollama":
+        from showup.agents.shared.real_llms import OllamaStructureLLM
+
+        return OllamaStructureLLM()
+    raise ValueError(
+        f"Unknown STRUCTURE_LLM backend: {backend!r}. Set STRUCTURE_LLM=fake|gemini|ollama in .env"
+    )
 
 
-def build_structure_graph(session: AsyncSession, llm: FakeStructureLLM):
+def build_structure_graph(session: AsyncSession, llm: Any):
     """Compile and return the StructureGraph for one sync cycle.
 
     The session and llm are captured in closures; the caller does not need to

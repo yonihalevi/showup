@@ -24,7 +24,7 @@ from showup.connectors.sync_runner import run_sync
 from showup.db.rls import rls_context
 
 TEST_DATABASE_URL = os.environ.get(
-    "DATABASE_URL",
+    "TEST_DATABASE_URL",
     "postgresql+asyncpg://showup:showup@localhost:5433/showup_test",
 )
 

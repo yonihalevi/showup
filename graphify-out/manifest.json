@@ -1,8 +1,13 @@
 {
+  "/Users/yonihalevi/dev/showup/.zed/debug.json": {
+    "mtime": 1779880054.320748,
+    "ast_hash": "055a9d3b0ec9812ed454413fa3e0ab8c",
+    "semantic_hash": "055a9d3b0ec9812ed454413fa3e0ab8c"
+  },
   "/Users/yonihalevi/dev/showup/showup/config.py": {
-    "mtime": 1774978985.4193554,
-    "ast_hash": "8f3d73f31d0274e50f3cc0229da8f6e0",
-    "semantic_hash": "8f3d73f31d0274e50f3cc0229da8f6e0"
+    "mtime": 1779804436.5335908,
+    "ast_hash": "8b902799e78a6c3fe7d8629968193d98",
+    "semantic_hash": "8b902799e78a6c3fe7d8629968193d98"
   },
   "/Users/yonihalevi/dev/showup/showup/__init__.py": {
     "mtime": 1774978980.2702684,
@@ -90,19 +95,49 @@
     "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
   },
   "/Users/yonihalevi/dev/showup/showup/agents/shared/fake_llms.py": {
-    "mtime": 1779101842.0825305,
-    "ast_hash": "fd2b624916e7a90acd44f09e68ba9fda",
-    "semantic_hash": "fd2b624916e7a90acd44f09e68ba9fda"
+    "mtime": 1779705509.124183,
+    "ast_hash": "fa7e98826b408687fd58981624ed78e2",
+    "semantic_hash": "fa7e98826b408687fd58981624ed78e2"
   },
   "/Users/yonihalevi/dev/showup/showup/agents/shared/__init__.py": {
     "mtime": 1774978980.2857974,
     "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
     "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
   },
+  "/Users/yonihalevi/dev/showup/showup/agents/shared/embedding_service.py": {
+    "mtime": 1779569375.964592,
+    "ast_hash": "74dd96381b14290826c1fc995f97ea5e",
+    "semantic_hash": "74dd96381b14290826c1fc995f97ea5e"
+  },
+  "/Users/yonihalevi/dev/showup/showup/agents/shared/real_llms.py": {
+    "mtime": 1779804451.2832026,
+    "ast_hash": "983b7b0856e70f356d9a6c95612ca663",
+    "semantic_hash": "983b7b0856e70f356d9a6c95612ca663"
+  },
+  "/Users/yonihalevi/dev/showup/showup/agents/structure/topic_service.py": {
+    "mtime": 1779569402.851766,
+    "ast_hash": "61a7eef198fb377e2bfab1010ace4109",
+    "semantic_hash": "61a7eef198fb377e2bfab1010ace4109"
+  },
+  "/Users/yonihalevi/dev/showup/showup/agents/structure/graph.py": {
+    "mtime": 1779804461.516265,
+    "ast_hash": "814c33a9d7c5f7954a504034ebe11cb9",
+    "semantic_hash": "814c33a9d7c5f7954a504034ebe11cb9"
+  },
   "/Users/yonihalevi/dev/showup/showup/agents/structure/__init__.py": {
     "mtime": 1774978980.279665,
     "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
     "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "/Users/yonihalevi/dev/showup/showup/agents/structure/contact_service.py": {
+    "mtime": 1779569402.8517206,
+    "ast_hash": "cbaa9bc69c8f868d84cffddfe0bb26e1",
+    "semantic_hash": "cbaa9bc69c8f868d84cffddfe0bb26e1"
+  },
+  "/Users/yonihalevi/dev/showup/showup/agents/structure/nodes.py": {
+    "mtime": 1779705510.055987,
+    "ast_hash": "b44690b08d928bf91c346f7567f470b0",
+    "semantic_hash": "b44690b08d928bf91c346f7567f470b0"
   },
   "/Users/yonihalevi/dev/showup/showup/agents/session/__init__.py": {
     "mtime": 1774978980.2837954,
@@ -190,9 +225,9 @@
     "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
   },
   "/Users/yonihalevi/dev/showup/tests/conftest.py": {
-    "mtime": 1774991751.491167,
-    "ast_hash": "be6782bb3480eebbe0e78c92541e3a59",
-    "semantic_hash": "be6782bb3480eebbe0e78c92541e3a59"
+    "mtime": 1779880012.8011856,
+    "ast_hash": "9c7f0853ad0b159035dbd77271d07f43",
+    "semantic_hash": "9c7f0853ad0b159035dbd77271d07f43"
   },
   "/Users/yonihalevi/dev/showup/tests/__init__.py": {
     "mtime": 1774978980.3087068,
@@ -233,6 +268,16 @@
     "mtime": 1779119418.3278885,
     "ast_hash": "401c4d3ea25b05043c44c464cab83dd4",
     "semantic_hash": "401c4d3ea25b05043c44c464cab83dd4"
+  },
+  "/Users/yonihalevi/dev/showup/tests/integration/test_structure_graph.py": {
+    "mtime": 1779803953.2493389,
+    "ast_hash": "8c3575761388dd1e1f5b2da268e10bc7",
+    "semantic_hash": "8c3575761388dd1e1f5b2da268e10bc7"
+  },
+  "/Users/yonihalevi/dev/showup/tests/integration/test_structure_graph_real_llm.py": {
+    "mtime": 1779880016.760409,
+    "ast_hash": "796131d447abc6910d89dd9f6d3fc7f8",
+    "semantic_hash": "796131d447abc6910d89dd9f6d3fc7f8"
   },
   "/Users/yonihalevi/dev/showup/tests/integration/__init__.py": {
     "mtime": 1774978980.3124177,
@@ -289,10 +334,15 @@
     "ast_hash": "c5ccbdfa819c1d96fe8300887be95e2a",
     "semantic_hash": "c5ccbdfa819c1d96fe8300887be95e2a"
   },
+  "/Users/yonihalevi/dev/showup/.claude/settings.json": {
+    "mtime": 1779897081.250055,
+    "ast_hash": "fd9776100db2525236aef872fffa116a",
+    "semantic_hash": "fd9776100db2525236aef872fffa116a"
+  },
   "/Users/yonihalevi/dev/showup/.claude/settings.local.json": {
-    "mtime": 1779119162.5976987,
-    "ast_hash": "6fa8c170e260088f0087335821efef9b",
-    "semantic_hash": "6fa8c170e260088f0087335821efef9b"
+    "mtime": 1779897269.2146332,
+    "ast_hash": "7f81839d487c8484f0669e352ff60c49",
+    "semantic_hash": "7f81839d487c8484f0669e352ff60c49"
   },
   "/Users/yonihalevi/dev/showup/slides/open-slide.config.ts": {
     "mtime": 1779092678.3346374,
@@ -350,9 +400,9 @@
     "semantic_hash": "cd963cf9a493be139b0cdf811e801194"
   },
   "/Users/yonihalevi/dev/showup/claude-session.txt": {
-    "mtime": 1774867910.7279632,
-    "ast_hash": "155aa3604d553325e6b05f6699e0ceb0",
-    "semantic_hash": "155aa3604d553325e6b05f6699e0ceb0"
+    "mtime": 1779696524.5871294,
+    "ast_hash": "004892b007fad916d35bb062b338ae41",
+    "semantic_hash": "004892b007fad916d35bb062b338ae41"
   },
   "/Users/yonihalevi/dev/showup/ARCHITECTURE.md": {
     "mtime": 1774977265.867474,
@@ -365,9 +415,9 @@
     "semantic_hash": "6ef1303f5c4542a4db1965a53b2db0c2"
   },
   "/Users/yonihalevi/dev/showup/PLAN.md": {
-    "mtime": 1779119548.7943542,
-    "ast_hash": "80cb767db2b895607cdd8ba31de72b1f",
-    "semantic_hash": "80cb767db2b895607cdd8ba31de72b1f"
+    "mtime": 1779569529.3205953,
+    "ast_hash": "384ebd723cee3249d85681fbb141f7e2",
+    "semantic_hash": "384ebd723cee3249d85681fbb141f7e2"
   },
   "/Users/yonihalevi/dev/showup/docker-compose.yml": {
     "mtime": 1774978899.5346224,
@@ -375,12 +425,12 @@
     "semantic_hash": "c54ba3d8ded85e7637542120f0e3dab9"
   },
   "/Users/yonihalevi/dev/showup/AGENTS.md": {
-    "mtime": 1779014876.770522,
+    "mtime": 1779897081.2490165,
     "ast_hash": "a52a8d2a6c5d80568e94b7a4e06765a7",
     "semantic_hash": "a52a8d2a6c5d80568e94b7a4e06765a7"
   },
   "/Users/yonihalevi/dev/showup/CLAUDE.md": {
-    "mtime": 1779014876.770522,
+    "mtime": 1779897081.2490165,
     "ast_hash": "a52a8d2a6c5d80568e94b7a4e06765a7",
     "semantic_hash": "a52a8d2a6c5d80568e94b7a4e06765a7"
   },
@@ -440,9 +490,9 @@
     "semantic_hash": "b1ce78a51d6e454f55efc510038e6944"
   },
   "/Users/yonihalevi/dev/showup/.agents/plan/04_structure_graph.md": {
-    "mtime": 1779014720.527409,
-    "ast_hash": "a3c9037b2fe30be07b790e6e8f2c59b2",
-    "semantic_hash": "a3c9037b2fe30be07b790e6e8f2c59b2"
+    "mtime": 1779569434.3031015,
+    "ast_hash": "0973fb80069a4f9291f4ea78fbcc14b4",
+    "semantic_hash": "0973fb80069a4f9291f4ea78fbcc14b4"
   },
   "/Users/yonihalevi/dev/showup/.agents/plan/10_real_execution_actions.md": {
     "mtime": 1779014801.873522,
@@ -533,6 +583,16 @@
     "mtime": 1774979474.2842982,
     "ast_hash": "5982345e94197d7288d43011e901f26b",
     "semantic_hash": "5982345e94197d7288d43011e901f26b"
+  },
+  "/Users/yonihalevi/dev/showup/prompts/structure/decide.md": {
+    "mtime": 1779705472.6600692,
+    "ast_hash": "356418b157dcbff45dc29239c07e1483",
+    "semantic_hash": "356418b157dcbff45dc29239c07e1483"
+  },
+  "/Users/yonihalevi/dev/showup/prompts/structure/system.md": {
+    "mtime": 1779705470.0112455,
+    "ast_hash": "ed6c872b2d5f0c85535f7ceb138ff72e",
+    "semantic_hash": "ed6c872b2d5f0c85535f7ceb138ff72e"
   },
   "/Users/yonihalevi/dev/showup/slides/slides/getting-started/assets/gemini.svg": {
     "mtime": 1779092678.3287325,

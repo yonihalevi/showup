@@ -39,7 +39,7 @@ test-unit: ## Run unit tests (no DB)
 	uv run pytest tests/unit -v -s
 
 test-integration: env-test migrate-test ## Run integration tests (requires docker)
-	DATABASE_URL=postgresql+asyncpg://showup:showup@localhost:5433/showup_test uv run pytest tests/integration -v
+	TEST_DATABASE_URL=postgresql+asyncpg://showup:showup@localhost:5433/showup_test uv run pytest tests/integration -v
 
 test: test-unit test-integration ## Run all tests
 

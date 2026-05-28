@@ -19,7 +19,8 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
-from showup.agents.structure.graph import build_structure_graph, get_structure_llm
+from showup.agents.shared.fake_llms import FakeStructureLLM
+from showup.agents.structure.graph import build_structure_graph
 from showup.agents.structure.nodes import StructureState
 from showup.connectors.normalizer import NormalizedMessage
 from showup.connectors.stubs.fake_gmail import FakeGmailConnector
@@ -27,7 +28,7 @@ from showup.connectors.sync_runner import run_sync
 from showup.db.rls import rls_context
 
 TEST_DATABASE_URL = os.environ.get(
-    "DATABASE_URL",
+    "TEST_DATABASE_URL",
     "postgresql+asyncpg://showup:showup@localhost:5433/showup_test",
 )
 
@@ -91,7 +92,7 @@ async def _run_scenario(db: AsyncSession, scenario: str, user_id: str) -> dict:
         await run_sync(db, user_id, FakeGmailConnector(scenario))
 
     messages = messages_from_fixture(fixture, user_id)
-    llm = get_structure_llm(scenario)
+    llm = FakeStructureLLM(scenario)
     graph = build_structure_graph(db, llm)
 
     async with rls_context(db, user_id):
@@ -255,7 +256,7 @@ async def test_structure_graph__multi_user_isolation(db: AsyncSession):
     fixture_a = load_fixture("needs_reply")
     async with rls_context(db, USER_A):
         await run_sync(db, USER_A, FakeGmailConnector("needs_reply"))
-    graph_a = build_structure_graph(db, get_structure_llm("needs_reply"))
+    graph_a = build_structure_graph(db, FakeStructureLLM("needs_reply"))
     async with rls_context(db, USER_A):
         await graph_a.ainvoke(
             StructureState(
@@ -271,7 +272,7 @@ async def test_structure_graph__multi_user_isolation(db: AsyncSession):
     fixture_b = load_fixture("fyi")
     async with rls_context(db, USER_B):
         await run_sync(db, USER_B, FakeGmailConnector("fyi"))
-    graph_b = build_structure_graph(db, get_structure_llm("fyi"))
+    graph_b = build_structure_graph(db, FakeStructureLLM("fyi"))
     async with rls_context(db, USER_B):
         await graph_b.ainvoke(
             StructureState(

@@ -1,4 +1,8 @@
+from dotenv import load_dotenv
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Load .env into os.environ early so all downstream code can use os.environ.get()
+load_dotenv()
 
 
 class Settings(BaseSettings):
@@ -20,7 +24,7 @@ class Settings(BaseSettings):
     # Token encryption
     token_encryption_key: str = ""
 
-    # LLM
+    # Anthropic (used by SessionGraph / future stages)
     anthropic_api_key: str = ""
 
     # LangSmith

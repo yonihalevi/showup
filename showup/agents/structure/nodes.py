@@ -66,7 +66,7 @@ async def assign_topics(
         threads.setdefault(key, []).append(msg)
 
     for thread_messages in threads.values():
-        decision = llm.decide(thread_messages)
+        decision = await llm.decide(thread_messages)
 
         topic_id = await find_or_create_topic(session, user_id, decision.topic_label)
         topic_id_str = str(topic_id)

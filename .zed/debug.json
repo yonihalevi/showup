@@ -1,0 +1,44 @@
+[
+  {
+    "adapter": "Debugpy",
+    "label": "pytest: real LLM",
+    "request": "launch",
+    "python": "/Users/yonihalevi/dev/showup/.venv/bin/python",
+    "module": "pytest",
+    "args": ["tests/integration/test_structure_graph_real_llm.py", "-v", "-s"],
+    "cwd": "/Users/yonihalevi/dev/showup",
+    "env": {
+      "GEMINI_API_KEY": "AIzaSyCJMmr4dPoczFDUEVBVUD92x6oqOTwgCCM",
+    },
+  },
+  {
+    "adapter": "Debugpy",
+    "label": "pytest: unit",
+    "request": "launch",
+    "python": "/Users/yonihalevi/dev/showup/.venv/bin/python",
+    "module": "pytest",
+    "args": ["tests/unit", "-v", "-s"],
+    "cwd": "/Users/yonihalevi/dev/showup",
+  },
+  {
+    "adapter": "Debugpy",
+    "label": "pytest: integration",
+    "request": "launch",
+    "python": "/Users/yonihalevi/dev/showup/.venv/bin/python",
+    "module": "pytest",
+    "args": ["tests/integration", "-v", "-s"],
+    "cwd": "/Users/yonihalevi/dev/showup",
+    "env": {
+      "GEMINI_API_KEY": "AIzaSyCJMmr4dPoczFDUEVBVUD92x6oqOTwgCCM",
+    },
+  },
+  {
+    "adapter": "Debugpy",
+    "label": "run current file",
+    "request": "launch",
+    "python": "/Users/yonihalevi/dev/showup/.venv/bin/python",
+    "program": "$ZED_FILE",
+    "args": [],
+    "cwd": "$ZED_WORKTREE_ROOT",
+  },
+]
