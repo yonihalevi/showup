@@ -24,14 +24,14 @@ import os
 import re
 from pathlib import Path
 
-from showup.agents.shared.fake_llms import StructureDecision
+from showup.agents.structure.fake_llms import StructureDecision
 
-_PROMPTS_DIR = Path(__file__).parent.parent.parent.parent / "prompts"
+_STRUCTURE_PROMPTS = Path(__file__).parent / "prompts"
 _FENCE_RE = re.compile(r"^```(?:json)?\s*\n?(.*?)\n?```\s*$", re.DOTALL)
 
 
-def _load_prompt(relative_path: str) -> str:
-    return (_PROMPTS_DIR / relative_path).read_text(encoding="utf-8").strip()
+def _load_prompt(name: str) -> str:
+    return (_STRUCTURE_PROMPTS / name).read_text(encoding="utf-8").strip()
 
 
 def _format_thread(messages: list) -> str:
@@ -80,8 +80,8 @@ class GeminiStructureLLM:
 
         self._client = genai.Client(api_key=os.environ.get("GEMINI_API_KEY"))
         self._model = model or os.environ.get("GEMINI_MODEL", "gemini-2.0-flash-lite")
-        self._system = _load_prompt("structure/system.md")
-        self._user_template = _load_prompt("structure/decide.md")
+        self._system = _load_prompt("system.md")
+        self._user_template = _load_prompt("decide.md")
 
     async def decide(self, messages: list) -> StructureDecision:
         from google.genai import types  # lazy import
@@ -100,7 +100,7 @@ class GeminiStructureLLM:
                         response_mime_type="application/json",
                     ),
                 )
-                return _parse_decision(response.text)
+                return _parse_decision(response.text)  # pyright: ignore[reportArgumentType]
             except ClientError as e:
                 if e.code != 429 or attempt == _GEMINI_MAX_RETRIES - 1:
                     raise
@@ -131,8 +131,8 @@ class OllamaStructureLLM:
 
         self._client = ollama.AsyncClient(host=host, headers=headers)
         self._model = model or os.environ.get("OLLAMA_MODEL", "ministral-3:8b")
-        self._system = _load_prompt("structure/system.md")
-        self._user_template = _load_prompt("structure/decide.md")
+        self._system = _load_prompt("system.md")
+        self._user_template = _load_prompt("decide.md")
 
     async def decide(self, messages: list) -> StructureDecision:
         thread = _format_thread(messages)
@@ -146,4 +146,4 @@ class OllamaStructureLLM:
             ],
             format="json",
         )
-        return _parse_decision(response.message.content)
+        return _parse_decision(response.message.content)  # pyright: ignore[reportArgumentType]

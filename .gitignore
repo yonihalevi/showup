@@ -34,3 +34,6 @@ htmlcov/
 
 # macOS
 .DS_Store
+
+# Knowledge graph (generated — rebuild with /graphify update --code-only)
+graphify-out/

@@ -14,7 +14,7 @@ from typing import Any
 from langgraph.graph import END, START, StateGraph
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from showup.agents.shared.fake_llms import FakeStructureLLM
+from showup.agents.structure.fake_llms import FakeStructureLLM
 from showup.agents.structure.nodes import (
     StructureState,
     assign_topics,
@@ -35,11 +35,11 @@ def get_structure_llm(scenario: str) -> Any:
     if backend == "fake":
         return FakeStructureLLM(scenario)
     if backend == "gemini":
-        from showup.agents.shared.real_llms import GeminiStructureLLM
+        from showup.agents.structure.real_llms import GeminiStructureLLM
 
         return GeminiStructureLLM()
     if backend == "ollama":
-        from showup.agents.shared.real_llms import OllamaStructureLLM
+        from showup.agents.structure.real_llms import OllamaStructureLLM
 
         return OllamaStructureLLM()
     raise ValueError(

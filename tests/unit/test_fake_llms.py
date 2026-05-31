@@ -9,7 +9,8 @@ We only verify that the stubs raise the right errors until they are implemented.
 
 import pytest
 
-from showup.agents.shared.fake_llms import FakeContextLLM, FakeSessionLLM
+from showup.agents.context.fake_llms import FakeContextLLM
+from showup.agents.session.fake_llms import FakeSessionLLM
 
 
 def test_fake_context_llm__summarise__raises_not_implemented_until_stage_6():

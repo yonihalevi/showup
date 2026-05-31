@@ -13,8 +13,8 @@ from typing import TypedDict
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from showup.agents.shared.fake_llms import FakeStructureLLM
 from showup.agents.structure.contact_service import upsert_contact
+from showup.agents.structure.fake_llms import FakeStructureLLM
 from showup.agents.structure.topic_service import find_or_create_topic
 from showup.connectors.normalizer import NormalizedMessage
 

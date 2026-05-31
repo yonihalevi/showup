@@ -25,9 +25,9 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
-from showup.agents.shared.real_llms import GeminiStructureLLM, OllamaStructureLLM
 from showup.agents.structure.graph import build_structure_graph
 from showup.agents.structure.nodes import StructureState
+from showup.agents.structure.real_llms import GeminiStructureLLM, OllamaStructureLLM
 from showup.connectors.normalizer import NormalizedMessage
 from showup.connectors.stubs.fake_gmail import FakeGmailConnector
 from showup.connectors.sync_runner import run_sync
