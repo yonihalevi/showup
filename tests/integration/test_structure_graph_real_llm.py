@@ -90,22 +90,28 @@ async def db() -> AsyncSession:
         await engine.dispose()
 
 
-@pytest.fixture(params=["ollama"])
+def _configured_backends() -> list[str]:
+    backends = []
+    if os.environ.get("GEMINI_API_KEY") and os.environ.get("GEMINI_MODEL"):
+        backends.append("gemini")
+    if (
+        os.environ.get("OLLAMA_API_KEY")
+        and os.environ.get("OLLAMA_MODEL")
+        and os.environ.get("OLLAMA_HOST")
+    ):
+        backends.append("ollama")
+    return backends or ["_none"]
+
+
+@pytest.fixture(params=_configured_backends())
 def real_llm(request):
-    """Parametrized fixture — yields a real LLM instance or skips if not configured."""
-    backend = request.param
-    if backend == "gemini":
-        if not os.environ.get("GEMINI_API_KEY"):
-            pytest.skip("GEMINI_API_KEY not set")
+    """Parametrized fixture — one instance per backend configured in .env."""
+    if request.param == "_none":
+        pytest.skip("no real LLM backends configured")
+    if request.param == "gemini":
         return GeminiStructureLLM()
-    if backend == "ollama":
-        if (
-            not os.environ.get("OLLAMA_API_KEY")
-            and os.environ.get("OLLAMA_HOST", "http://localhost:11434") == "http://localhost:11434"
-        ):
-            pytest.skip("OLLAMA_API_KEY not set (local Ollama skipped — too slow)")
+    if request.param == "ollama":
         return OllamaStructureLLM()
-    raise ValueError(f"Unknown backend: {backend}")  # pragma: no cover
 
 
 # ─── LLM unit: decide() returns a valid StructureDecision ────────────────────

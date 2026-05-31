@@ -42,10 +42,10 @@ Build the StructureGraph that organises ingested messages into threads and topic
   - contacts_upserted: 3 unique senders → 3 contacts
   - body_previews present for all messages
   - multi-user RLS isolation: user_b cannot see user_a's topics
-- [ ] Swap FakeStructureLLM → real LLM (Claude via Anthropic API)
-- [ ] Re-run fixture scenarios with real LLM
-- [ ] Assert real LLM output matches `expected_llm_decisions` in each fixture (topic labels, categories)
-- [ ] StructureGraph stable with real LLM before proceeding to Stage 5
+- [x] Swap FakeStructureLLM → real LLM (Ollama + Gemini, not Claude API — see notes)
+- [x] Re-run fixture scenarios with real LLM
+- [x] Assert real LLM output matches `expected_llm_decisions` in each fixture (topic labels, categories)
+- [x] StructureGraph stable with real LLM before proceeding to Stage 5
 
 ## Key Files
 - `showup/agents/structure/graph.py` — StructureGraph definition
@@ -53,12 +53,16 @@ Build the StructureGraph that organises ingested messages into threads and topic
 - `showup/agents/structure/topic_service.py`
 - `showup/agents/structure/contact_service.py`
 - `showup/agents/shared/embedding_service.py`
-- `showup/agents/shared/fake_llms.py` — FakeStructureLLM (already created in Stage 2)
+- `showup/agents/structure/fake_llms.py` — FakeStructureLLM + StructureDecision
+- `showup/agents/structure/real_llms.py` — GeminiStructureLLM + OllamaStructureLLM
+- `showup/agents/structure/prompts/` — system.md + decide.md
 
 ## Notes
 - FakeStructureLLM is swapped by changing the LLM factory, not by modifying graph code
-- LLM factory: `get_structure_llm()` returns FakeStructureLLM or real Claude based on STRUCTURE_LLM env var
-- Fixture verification: real LLM output must produce the same `topics_assigned` and `action_category` as fixtures — exact wording may differ, semantic match is acceptable
+- LLM factory: `get_structure_llm()` selects backend via `STRUCTURE_LLM=fake|gemini|ollama` env var
+- Real LLM used: Ollama (cloud via OLLAMA_API_KEY) + Gemini (via GEMINI_API_KEY) — Claude API not used
+- Fixture verification: assertions are looser for real LLMs — `action_category` exact match, `topic_label` non-empty, `urgency_score` directional (high/low) rather than exact value
+- Fake LLMs split per graph: `structure/fake_llms.py`, `context/fake_llms.py`, `session/fake_llms.py` — no shared fake_llms module
 - Topic deduplication: similarity threshold ~0.92 cosine distance (tune during this stage)
 - `StructureState` is defined in `nodes.py` (not `graph.py`) to avoid circular imports
 

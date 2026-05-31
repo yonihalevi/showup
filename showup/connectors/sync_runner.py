@@ -15,6 +15,7 @@ from datetime import UTC, datetime
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from showup.agents.context.user_profile_service import seed_user_profile
 from showup.connectors.base import BaseConnector
 from showup.connectors.normalizer import NormalizedEvent, NormalizedMessage, normalize
 
@@ -40,6 +41,7 @@ async def run_sync(
 
     Returns a SyncResult summarising what was written.
     """
+    await seed_user_profile(session, user_id)
     since = await _get_cursor(session, user_id, connector.connector_type)
 
     items = await connector.fetch(since=since)
