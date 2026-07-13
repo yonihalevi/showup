@@ -38,7 +38,10 @@ Build the ContextGraph that runs nightly, refreshes topic_state summaries, and w
   - All fixture scenarios → correct topic_state summaries written
   - Correct actions proposed with correct urgency and category
   - Contact priorities updated
-- [ ] Swap FakeContextLLM → real LLM (Claude)
+- [ ] Swap FakeContextLLM → real LLM (Gemini or Ollama — same backends as Stage 4)
+  - `CONTEXT_LLM=fake` (default) | `gemini` | `ollama`
+  - Backend enabled when all required env vars are set (GEMINI_API_KEY or OLLAMA_HOST+OLLAMA_API_KEY)
+  - Real LLM tests only run when the backend is configured (same skip pattern as Stage 4)
 - [ ] Re-run fixture scenarios with real LLM
 - [ ] Verify topic_state summaries are coherent; action categories match fixture expectations
 - [ ] ContextGraph stable with real LLM before proceeding
@@ -47,7 +50,8 @@ Build the ContextGraph that runs nightly, refreshes topic_state summaries, and w
 - `showup/agents/context/graph.py` — ContextGraph definition
 - `showup/agents/context/nodes.py` — node functions
 - `showup/agents/context/triage_subgraph.py` — TriageSubgraph
-- `showup/agents/shared/fake_llms.py` — FakeContextLLM (fill in stub from Stage 2)
+- `showup/agents/context/fake_llms.py` — FakeContextLLM (stub exists from Stage 4 split)
+- `showup/agents/context/real_llms.py` — GeminiContextLLM + OllamaContextLLM
 
 ## Notes
 - ContextGraph runs nightly via APScheduler — one run per active user
